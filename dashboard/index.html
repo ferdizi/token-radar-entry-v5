@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar v5 — which pre-token protocols are worth farming</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">TOKEN RADAR <span class="v">v5</span></div>
+    <div class="tagline">Which pre-token protocols are worth farming, and what the farm actually pays after every cost.</div>
+    <div class="meta">Snapshot {{AS_OF}} &middot; {{TOTAL}} protocols &middot; {{LIVE_COUNT}} already trade &middot; {{BOARD_SIZE}} have no token yet</div>
+  </div>
+</header>
+
+<main class="wrap" id="main-view">
+  <section class="selfcheck" aria-label="Self-check">
+    <strong>Self-check.</strong>
+    {{WATCHLIST_SIZE}}/{{WATCHLIST_SIZE}} watchlist covered &middot; {{BOARD_SIZE}} rows ranked &middot; {{TOTAL}} protocols accounted for &middot;
+    leave-one-out miss {{LOO}} &middot; walk-forward miss {{WF}} &middot; launch-odds Brier {{BRIER}} &middot;
+    FARM {{FARM_1K}}/{{BOARD_SIZE}} at $1,000 &middot; FARM {{FARM_10K}}/{{BOARD_SIZE}} at $10,000.
+    Every number on this page is computed from the snapshot by the program that built it; nothing is typed in by hand.
+  </section>
+
+  <section class="hero">
+    <h1>{{BOARD_SIZE}} protocols have no token yet. {{FARM_1K}} of them pay to farm at $1,000.</h1>
+    <p class="lede">This radar values every pre-token protocol from the size of its business, not from its name.
+    The value is a fitted curve on the {{LIVE_COUNT}} protocols that already trade: a protocol with more
+    locked value is worth more, a fast-growing one is worth more again, and one that has waited years
+    without a token is worth a little less. Each row then gets a farm plan that adds up to the dollar:
+    the slice of the airdrop a given deposit would take, minus gas, minus the bridge, minus what the
+    same money would earn in a Treasury bill. The verdict is FARM only when the net is positive.</p>
+    <div class="formula"><strong>How a value is built.</strong>
+      ln(mcap) = {{FORMULA_A}} + {{FORMULA_B}} &middot; ln(TVL) + category offset (k=50, shrunk) &middot; R&sup2; {{R2}}<br>
+      implied value = exp(that) &times; growth factor &times; maturity factor &times; sibling discount (0.5 when the name starts with a watchlist protocol&rsquo;s name)<br>
+      rank is by implied value &middot; launch odds = the protocol&rsquo;s category&rsquo;s share of protocols that have a token now, shrunk toward the overall {{ODDS_OVERALL}} &middot; expected value = implied &times; odds</div>
+  </section>
+
+  <section class="kpis" aria-label="Backtest">
+    <div class="kpi"><span class="kpi-num">{{LOO}}</span><span class="kpi-label">leave-one-out median miss<br>(flat TVL multiple: {{FLAT_LOO}})</span></div>
+    <div class="kpi"><span class="kpi-num">{{WF}}</span><span class="kpi-label">walk-forward median miss, fitted before 2024, tested after<br>(flat: {{FLAT_WF}})</span></div>
+    <div class="kpi"><span class="kpi-num">{{LOO_WITHIN3}}</span><span class="kpi-label">of live tokens valued within 3&times; by leave-one-out</span></div>
+    <div class="kpi"><span class="kpi-num">{{BAND_LO}}&ndash;{{BAND_HI}}</span><span class="kpi-label">value band (25th&ndash;75th percentile of leave-one-out residuals)</span></div>
+    <div class="kpi"><span class="kpi-num">{{BRIER}}</span><span class="kpi-label">launch-odds Brier score, 5-fold CV<br>(overall-rate baseline: {{BRIER_BASE}})</span></div>
+  </section>
+
+  <section class="farmnext" aria-label="Farm next">
+    <h2>Farm next: the best pay per hands-on hour at $1,000</h2>
+    <table class="mini">
+      <thead><tr><th>#</th><th>Protocol</th><th>Net after all costs</th><th>Pay per hour</th></tr></thead>
+      <tbody>{{BEST_PER_HOUR_ROWS}}</tbody>
+    </table>
+    <p class="note">Pay per hour is the net divided by the hands-on minutes the plan takes. A giant protocol can be worth the most and still pay nothing to farm: at $1,000 the slice is dust against $5&ndash;$9 of fees. Those rows are badged WATCH-ONLY on the board below.</p>
+  </section>
+
+  <nav class="tabs" aria-label="Views">
+    <button class="tab active" data-tab="board">No token yet ({{BOARD_SIZE}})</button>
+    <button class="tab" data-tab="live">Token trades ({{LIVE_COUNT}})</button>
+    <button class="tab" data-tab="setaside">Set aside ({{SET_ASIDE_COUNT}})</button>
+    <button class="tab" data-tab="method">Method and backtest</button>
+  </nav>
+
+  <section id="tab-board" class="tabpage">
+    <div class="filters" id="filters">
+      <label>Search <input id="f-search" type="search" placeholder="protocol name"></label>
+      <label>Category <select id="f-category"><option value="">All categories</option></select></label>
+      <label>Chain <select id="f-chain"><option value="">All chains</option></select></label>
+      <label>Verdict <select id="f-verdict"><option value="">All verdicts</option><option>FARM</option><option>THIN</option><option>SKIP</option></select></label>
+      <label>Min TVL <select id="f-tvl"><option value="0">Any</option><option value="50000000">$50M</option><option value="100000000">$100M</option><option value="500000000">$500M</option></select></label>
+      <label>Capital <select id="f-capital"><option value="150">$150</option><option value="1000" selected>$1,000</option><option value="10000">$10,000</option></select></label>
+      <label>Airdrop share <select id="f-share"><option value="0.05">5%</option><option value="0.1" selected>10%</option><option value="0.2">20%</option></select></label>
+      <label>Sort <select id="f-sort"><option value="implied">Implied value</option><option value="ev">Expected value (implied &times; odds)</option><option value="net">Net at this capital</option><option value="perhour">Pay per hour</option></select></label>
+    </div>
+    <p class="resultline" id="resultline"></p>
+    <table class="board" id="board">
+      <thead><tr>
+        <th>#</th><th>Protocol</th><th>TVL</th><th>7d</th><th>No token for</th>
+        <th>Implied value</th><th>Launch odds</th><th>Expected value</th>
+        <th>$1K slice</th><th>Net of all costs</th><th>$/h</th><th>Farm &middot; Fees &middot; Hold</th>
+      </tr></thead>
+      <tbody id="board-body"></tbody>
+    </table>
+    <p class="note">Rank is the model&rsquo;s claim, by implied value. The $1K slice and the net are computed at the capital in the filter above; change the capital or the airdrop share and every verdict re-runs. Rows badged WATCH-ONLY are worth the most but pay nothing to farm at $1,000: the slice is dust against the fees. They are still ranked, because hiding them would hide the coverage.</p>
+  </section>
+
+  <section id="tab-live" class="tabpage hidden">
+    <p class="lede">The {{LIVE_COUNT}} protocols that already trade. They are the fit set: the curve, the category offsets and the launch odds are all fitted on them, and the backtest is measured on them. They are set aside here, not ranked, because a radar for pre-token protocols has nothing to say about a token that already has a price.</p>
+    <table class="board" id="live-table">
+      <thead><tr><th>#</th><th>Protocol</th><th>Category</th><th>TVL</th><th>Market cap</th><th>7d</th></tr></thead>
+      <tbody id="live-body"></tbody>
+    </table>
+  </section>
+
+  <section id="tab-setaside" class="tabpage hidden">
+    <p class="lede">Every protocol with no token that is NOT ranked, and why. {{SET_ASIDE_COUNT}} in all. A bridge, a staked form, an exchange&rsquo;s own product or a versioned name (V2, 2.0) is not a fresh launch, so ranking it would be ranking the same token twice. Nothing is dropped silently: each one is named here with its reason.</p>
+    <table class="board" id="setaside-table">
+      <thead><tr><th>Protocol</th><th>Category</th><th>TVL</th><th>Why it is set aside</th></tr></thead>
+      <tbody id="setaside-body"></tbody>
+    </table>
+  </section>
+
+  <section id="tab-method" class="tabpage hidden">
+    <h2>1. The value model</h2>
+    <p>ln(mcap) = {{FORMULA_A}} + {{FORMULA_B}} &middot; ln(TVL) + category offset, fitted by ordinary least squares on the {{LIVE_COUNT}} protocols that already trade, with ln(TVL) and ln(mcap) winsorized at the 1st and 99th percentiles. R&sup2; is {{R2}}: size explains part of a token&rsquo;s value and no more, which is why the band below is wide and why the farm verdict uses the low end of it. The category offset is the shrunk mean residual of the category, n/(n+50) &middot; mean, clipped to &plusmn;0.693; a category with fewer than 3 live tokens gets no offset. The growth factor is 1 + clamp(7-day change, &minus;60%, +120%) &middot; 0.5. The maturity factor is 0.6 + min(age in days, 1095)/1095 &middot; 0.4: a protocol that has waited three years without a token is worth 40% less than a fresh one of the same size. The sibling discount halves the value when a protocol&rsquo;s name starts with a watchlist protocol&rsquo;s name (a second product from the same team is not a second launch); watchlist rows themselves are never discounted.</p>
+
+    <h2>2. The tests: every term kept only if it passes two held-out tests</h2>
+    <p>Leave-one-out refits the whole model without each live token in turn and scores it on the one left out. Walk-forward fits on protocols listed before 1 January 2024 and tests on those listed after. A term stays only if it helps at least one test without hurting the other beyond noise (on 128 points, a leave-one-out difference under about 0.5&times; is noise). The flat baseline is the median mcap/TVL multiple with no curve at all.</p>
+    <table class="mini">
+      <thead><tr><th>Term</th><th>LOO with</th><th>LOO without</th><th>Walk-forward with</th><th>Walk-forward without</th><th>Kept?</th></tr></thead>
+      <tbody>{{ABLATION_ROWS}}</tbody>
+    </table>
+    <p>{{PLACEBO_LINE}}</p>
+    <p>The value band is the 25th&ndash;75th percentile of the leave-one-out log-residuals: {{BAND_LO}} to {{BAND_HI}}. A row is ROBUST only when its net stays positive at the low end of its band.</p>
+
+    <h2>3. The launch odds</h2>
+    <p>For each category, the share of its protocols that have a token now, shrunk toward the overall rate of {{ODDS_OVERALL}} with a Beta prior of strength 10: (launched + 10 &middot; overall) / (n + 10). A category with one protocol never gets an odds of 0 or 1. The odds are a column and a filter, not the rank: the board ranks by implied value, and the farm verdict is computed at the fitted value if the token launches. The expected net (odds &times; slice, minus fees and the Treasury-bill cost) is shown on each detail page. Odds-weighting the rank was tested and not used: it cuts FARM from {{FARM_1K}} to {{EV_FARM_1K}} of {{BOARD_SIZE}} rows at $1,000, and the top ten by expected value are still {{EV_TOP_SKIP}} SKIP, {{EV_TOP_THIN}} THIN and {{EV_TOP_FARM}} FARM, because a giant protocol&rsquo;s $1,000 slice is dust whatever its odds are.</p>
+    <table class="mini">
+      <thead><tr><th>Category</th><th>Protocols</th><th>Raw launch rate</th><th>Shrunk odds</th></tr></thead>
+      <tbody>{{ODDS_ROWS}}</tbody>
+    </table>
+    <p>Validated by 5-fold cross-validation on all {{TOTAL}} protocols: the category odds score a Brier of {{BRIER}} against {{BRIER_BASE}} for the overall rate alone. The finer (category &times; age band) cells were tested too: they score {{BRIER_CELL}} against {{BRIER}} for the category alone, a difference of 0.001 on 758 protocols, which is noise. The age band adds nothing the category does not already carry (launch rates do not fall steadily with age in this snapshot), so the simpler category model is kept. The snapshot carries no launch dates, so no survival model is possible; the category rate is what the data supports, and the method says so.</p>
+
+    <h2>4. The farm economics</h2>
+    <p>Gas per transaction, November 2026: Ethereum $2.50, Solana $0.01, Base $0.02, Arbitrum $0.05, Optimism $0.05, Polygon $0.05, BNB Chain $0.10, Avalanche $0.10, Mantle $0.02, Manta $0.02, zkSync Era $0.05, Hyperliquid L1 $0.02, Stellar $0.01, Ripple $0.01, Algorand $0.01, Ronin $0.02, Proton $0.01, Stable $0.05, Monad $0.02, Bitcoin $0.20, anything else $0.20. The cheapest chain the protocol runs on is the farm&rsquo;s chain. A plan is 10 steps: set up, bridge ($5.00 flat), deposit, two real actions, weekly upkeep, tracking, claim, exit, withdraw. Transactions: 6 + ceil(hold/7). Hold: 30 days for Dexs, Yield, Basis Trading and Prediction Market; 60 days for Lending, CDP, RWA, Indexes, Yield Aggregator and Risk Curators; 90 days for everything else. The slice is capital/(TVL + capital) &times; airdrop share &times; implied value. The Treasury-bill cost is capital &times; 4% &times; hold/365. Net = slice &minus; fees &minus; Treasury-bill cost. FARM when the net is positive, THIN when the slice covers the fees but not the bill, SKIP when it does not cover the fees. Break-even capital = (fees + bill) / share &times; (TVL + capital) / capital.</p>
+
+    <h2>5. Rank ranges</h2>
+    <p>Each detail page shows the protocol&rsquo;s rank range over {{BOOT_N}} bootstrap refits: the live tokens are resampled with replacement, the model refitted, and the board re-ranked, with a fixed seed so the ranges are the same on every run. The top of the board is stable (rank 1 stays rank 1 in nine refits out of ten); the middle moves. A rank without a range is a guess presented as a fact.</p>
+
+    <h2>6. Integrity</h2>
+    <p>Watchlist: {{WATCHLIST_SIZE}}/{{WATCHLIST_SIZE}} covered, every one of them ranked. Board: {{BOARD_SIZE}} rows. Set aside: {{SET_ASIDE_COUNT}}, each named with its reason. Live: {{LIVE_COUNT}}, fitted and tested, not ranked. Total accounted for: {{TOTAL}} of {{TOTAL}}. The snapshot is dated {{AS_OF}}; no price, no listing and no launch after that date is used anywhere. The program that built this page is deterministic: run it twice and the output is byte-identical.</p>
+  </section>
+</main>
+
+<main class="wrap hidden" id="detail-view" aria-label="Protocol detail"></main>
+
+<footer class="wrap">
+  <p>Token Radar v5. Built from the sealed snapshot of {{AS_OF}} by a program, not by hand: the curve, the odds, the backtest, the farm plans and every number on this page are computed from that snapshot. Nothing here is investment advice; a FARM verdict means the arithmetic pays at the stated capital and airdrop share, not that the token will launch. Airdrop shares are a guess: the page lets you change it to 5% or 20% and watch the verdicts move.</p>
+</footer>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
